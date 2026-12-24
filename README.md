@@ -25,3 +25,5 @@ The selected SDKs reuse [Google's bundled text recognition](https://developers.g
 The emulator CPU quota follows the actual disposable runner CPU count. Standard private runners expose two CPUs, while the public greeting-app runner exposes four. No larger paid runner is selected.
 
 Compiler selection follows [Android’s built-in Kotlin guidance](https://developer.android.com/build/migrate-to-built-in-kotlin#kotlin-version). Metadata checks remain enabled; dependencies are not downgraded to hide the mismatch.
+
+The fresh AVD config sets `disk.dataPartition.size=2048M` before its first boot. The command-line partition flag alone did not bound API 24 userdata, whose default still requested over 7 GiB. Only empty disposable emulator state is configured.
