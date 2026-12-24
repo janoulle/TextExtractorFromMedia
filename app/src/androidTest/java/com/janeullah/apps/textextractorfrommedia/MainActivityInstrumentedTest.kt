@@ -20,6 +20,7 @@ import androidx.test.uiautomator.Until
 import com.janeullah.textextractorfrommedia.R
 import com.janeullah.textextractorfrommedia.activity.MainActivity
 import com.janeullah.textextractorfrommedia.activity.AnalyzedImageActivity
+import com.janeullah.textextractorfrommedia.activity.DisplayTweetImages
 import com.janeullah.textextractorfrommedia.constants.IntentNames
 import com.janeullah.textextractorfrommedia.data.ImageInformation
 import java.io.File
@@ -59,6 +60,33 @@ class MainActivityInstrumentedTest {
     }
 
     @Test fun bundledRecognizerReadsOnlyTheSyntheticImage() {
+        val item = syntheticImage()
+        val intent = Intent(context, AnalyzedImageActivity::class.java).putExtra(IntentNames.TWEET_MEDIA_ITEM, item)
+        ActivityScenario.launch<AnalyzedImageActivity>(intent).use {
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            assertTrue("The bundled recognizer must return real image text without network", device.wait(Until.hasObject(By.textContains("SECURITY TEST")), 30000))
+            onView(withId(R.id.analyzedMediaImage)).check(matches(withText(containsString("SECURITY TEST"))))
+            screenshot("recognition-synthetic")
+        }
+    }
+
+    @Test fun selectingACachedImageRunsTheActualBackgroundAndRecognitionJourney() {
+        val item = syntheticImage()
+        val intent = Intent(context, DisplayTweetImages::class.java)
+            .putExtra(IntentNames.TWEET_ID, "synthetic")
+            .putParcelableArrayListExtra(IntentNames.TWEET_MEDIA_LIST, arrayListOf(item))
+        ActivityScenario.launch<DisplayTweetImages>(intent).use {
+            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+            val image = device.wait(Until.findObject(By.res(context.packageName, "imageView")), 10000)
+            assertNotNull("The cached image must be visible", image)
+            assertTrue("The actual image tap must open recognition", image.clickAndWait(Until.newWindow(), 30000))
+            assertTrue("The selected image must produce actual text", device.wait(Until.hasObject(By.textContains("SECURITY TEST")), 30000))
+            onView(withId(R.id.analyzedMediaImage)).check(matches(withText(containsString("SECURITY TEST"))))
+            screenshot("selected-cache-recognition")
+        }
+    }
+
+    private fun syntheticImage(): ImageInformation {
         val bitmap = Bitmap.createBitmap(1200, 350, Bitmap.Config.ARGB_8888)
         Canvas(bitmap).apply {
             drawColor(Color.WHITE)
@@ -67,14 +95,7 @@ class MainActivityInstrumentedTest {
         val file = File.createTempFile("synthetic-", ".png", context.cacheDir)
         FileOutputStream(file).use { assertTrue(bitmap.compress(Bitmap.CompressFormat.PNG, 100, it)) }
         bitmap.recycle()
-        val item = ImageInformation("", 350, 1200, "synthetic", cachedAbsolutePath = file.path)
-        val intent = Intent(context, AnalyzedImageActivity::class.java).putExtra(IntentNames.TWEET_MEDIA_ITEM, item)
-        ActivityScenario.launch<AnalyzedImageActivity>(intent).use {
-            val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
-            assertTrue("The bundled recognizer must return real image text without network", device.wait(Until.hasObject(By.textContains("SECURITY TEST")), 30000))
-            onView(withId(R.id.analyzedMediaImage)).check(matches(withText(containsString("SECURITY TEST"))))
-            screenshot("recognition-synthetic")
-        }
+        return ImageInformation(file.toURI().toString(), 350, 1200, "synthetic", cachedAbsolutePath = file.path)
     }
 
     private fun screenshot(name: String) {

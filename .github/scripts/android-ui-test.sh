@@ -33,7 +33,7 @@ adb install -t app/build/outputs/apk/androidTest/debug/app-debug-androidTest.apk
 timeout 180s adb shell am instrument -w -r -e disableAnalytics true \
   com.janeullah.textextractorfrommedia.test/androidx.test.runner.AndroidJUnitRunner | tee "$ANDROID_USER_HOME/instrumentation.log"
 # Android's shell command can return success even when an instrumented assertion fails.
-grep -Eq 'OK \(4 tests\)' "$ANDROID_USER_HOME/instrumentation.log"
+grep -Eq 'OK \(5 tests\)' "$ANDROID_USER_HOME/instrumentation.log"
 ! grep -Eq 'FAILURES|INSTRUMENTATION_FAILED|shortMsg=' "$ANDROID_USER_HOME/instrumentation.log"
 adb pull /sdcard/Android/data/com.janeullah.textextractorfrommedia/files/synthetic-screenshots screenshots/
 test -f screenshots/synthetic-screenshots/recognition-synthetic.png

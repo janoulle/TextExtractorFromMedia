@@ -29,3 +29,5 @@ Compiler selection follows [Android’s built-in Kotlin guidance](https://develo
 The fresh AVD config sets `disk.dataPartition.size=2048M` before its first boot. The command-line partition flag alone did not bound API 24 userdata, whose default still requested over 7 GiB. Only empty disposable emulator state is configured.
 
 Lint corrections preserve responsive input constraints and API 23 compatibility. Image selection uses the standard lifecycle coroutine scope and an IO dispatcher; Glide owns bounded bitmap requests and releases them after private-cache writing. Cancellation does not become a user-facing error, and failures never include image paths or contents. No worker pool or retry framework is added.
+
+A fifth native story taps an actual synthetic cached image in the existing list. It must complete the background cache write, open recognition and return the expected text. This exercises the corrected image-selection path rather than relying only on direct recognition-screen launch.
