@@ -4,13 +4,9 @@ mkdir -p "$ANDROID_AVD_HOME"
 printf 'no\n' | "$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager" create avd \
   --name security-test --package "system-images;android-$TEST_API;default;x86_64" --device pixel_2
 grep -Fx "target=android-$TEST_API" "$ANDROID_AVD_HOME/security-test.ini"
-python3 - <<'PYAVD'
-import os
-from pathlib import Path
-path = Path(os.environ['ANDROID_AVD_HOME']) / 'security-test.avd/config.ini'
-lines = [line for line in path.read_text().splitlines() if not line.startswith('disk.dataPartition.size=')]
-path.write_text('\n'.join(lines + ['disk.dataPartition.size=2048M']) + '\n')
-PYAVD
+avd_config="$ANDROID_AVD_HOME/security-test.avd/config.ini"
+sed -i '/^disk\.dataPartition\.size=/d' "$avd_config"
+printf '\ndisk.dataPartition.size=2048M\n' >> "$avd_config"
 emulator -no-metrics -no-boot-anim -cores 2 -partition-size 2048 -avd security-test -no-window -no-audio -no-snapshot -gpu software \
   -camera-back none -camera-front none -memory 2048 > "$ANDROID_USER_HOME/emulator.log" 2>&1 &
 emulator_pid=$!
