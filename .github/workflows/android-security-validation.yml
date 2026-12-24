@@ -82,7 +82,7 @@ jobs:
           test -c /dev/kvm
           mkdir -p .android-ci screenshots
           docker run --rm --network=none --user="$(id -u):$(id -g)" --group-add="$(stat -c %g /dev/kvm)" --device=/dev/kvm \
-            --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=2048 --memory=5g --cpus=4 --shm-size=1g \
+            --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=2048 --memory=5g --cpus="$(nproc)" --shm-size=1g \
             --tmpfs /tmp:rw,nosuid,nodev,size=2g \
             -e HOME="$GITHUB_WORKSPACE/.android-ci" -e ANDROID_USER_HOME="$GITHUB_WORKSPACE/.android-ci" \
             -e JAVA_TOOL_OPTIONS="-Duser.home=$GITHUB_WORKSPACE/.android-ci" -e ANDROID_AVD_HOME="$GITHUB_WORKSPACE/.android-ci/avd" -e ANDROID_HOME="$ANDROID_HOME" -e JAVA_HOME="$JAVA_HOME" \
