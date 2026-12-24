@@ -54,7 +54,7 @@ dependencies {
 
 dependencyLocking {
     lockAllConfigurations()
-    lockMode = providers.gradleProperty('generateSecurityLocks').isPresent() ? LockMode.DEFAULT : LockMode.STRICT
+    lockMode = LockMode.STRICT
 }
 
 tasks.register('resolveSecurityDependencies') {

@@ -14,7 +14,7 @@ Only files in the application's private cache can reach the existing recognition
 
 Use JDK 21.0.13.1+2 from `.java-version`, Android Platform 37.2, Build Tools 36.0.0 and the checksum-pinned Gradle 9.9.4 wrapper. Android Gradle Plugin is 9.5.3. Android 6.0 (API 23) is the new minimum; the old minimum was 21. Set `ANDROID_HOME` and run `./gradlew :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug` on a disposable machine. No `twitter.properties`, Google Services file, provider account or release signing key is needed. Restore source and the committed lock from Git; generated builds and synthetic evidence stay ignored.
 
-Hosted validation uses pinned public tools, command-line tools 22.0 and verified AVD targets. Builds, native emulator stories and offline scans run without network in unprivileged containers. The initial lock candidate must be reviewed and committed before merge. Tests use only generated synthetic pixels, synthetic URLs and an empty emulator. Five stories cover invalid input, shared-text containment, missing-image recovery, actual bundled text recognition and selecting a cached image through the real background-processing journey. The existing metadata-mapping unit test uses non-square synthetic dimensions. No repository code runs on the owner's Mac.
+Hosted validation uses pinned public tools, command-line tools 22.0 and verified AVD targets. Builds, native emulator stories and offline scans run without network in unprivileged containers. The committed strict 203-record lock came from identical hosted API 23 and 37.2 candidates with zero offline advisory matches. Normal validation cannot regenerate it. Tests use only generated synthetic pixels, synthetic URLs and an empty emulator. Five stories cover invalid input, shared-text containment, missing-image recovery, actual bundled text recognition and selecting a cached image through the real background-processing journey. The existing metadata-mapping unit test uses non-square synthetic dimensions. No repository code runs on the owner's Mac.
 
 ## Remaining boundary
 
@@ -22,7 +22,7 @@ The existing recognition screen is implemented for private cached image items. T
 
 The selected SDKs reuse [Google's bundled text recognition](https://developers.google.com/ml-kit/vision/text-recognition/v2/android) and standard Android image/view APIs. The unbundled model option adds a runtime download, and the old Firebase Vision API adds obsolete dependencies. Bundling keeps the existing recognition operation available without either requirement. Native SDK and model updates must be reviewed again before distribution.
 
-The emulator CPU quota follows the actual disposable runner CPU count. Standard private runners expose two CPUs, while the public greeting-app runner exposes four. No larger paid runner is selected.
+The emulator CPU quota follows the actual disposable runner CPU count. No larger paid runner is selected.
 
 
 ## Validation implementation
@@ -33,12 +33,13 @@ The immutable Ubuntu 24.04 test image provides only headless Android/JDK librari
 
 Responsive constraints and API 23-compatible file checks are required by lint. The actual cached-image tap must complete background work, open recognition and return text from generated pixels. There are no real photos, provider calls, camera permissions or new image-picker flow in these checks.
 
-Build and emulator failures are reported as failed steps. The independent read-only audit still runs afterward, and a successful audit cannot make a failed application test green. Removing the finished build’s downloadable module/wrapper cache supplies the additional disk space required by the enforced userdata minimum; all validation evidence remains.
-
-The standard private runner still needed about 0.5 GiB after releasing module downloads. The job therefore removes its entire completed Gradle build cache, while retaining the separate daemon logs and every source/APK/test/audit artifact. A disk-usage check records the remaining capacity before emulator startup. This cleanup is confined to the fresh disposable job workspace.
-
-The fresh virtual SD card is 64 MiB; the primary user-data partition still uses the required 6 GiB minimum. After compilation, the job also releases only named dex/native compiled intermediates. Final APKs, source, locks, test reports, screenshots and logs stay intact. The emulator’s own free-space and security checks remain enabled.
-
-The hosted emulator recipe also releases only the disposable runner image's unused `/usr/share/dotnet` SDK after checking its exact path. It preserves the Android SDK, source and all test evidence. The emulator's required userdata size and free-space checks stay enabled.
+Build and emulator failures remain failed steps. Independent dependency scans
+run afterward and cannot make an application failure green. Before boot, the
+job releases its completed Gradle caches, wrapper downloads and named dex/native
+compiled intermediates. It also releases only the disposable hosted image's
+unused `/usr/share/dotnet` SDK after checking its exact path. Source, locks,
+final APKs, reports, screenshots, daemon logs and audit logs remain. The fresh
+virtual SD card is 64 MiB. The required 6 GiB userdata minimum and emulator
+free-space checks stay enabled. No owner-Mac cleanup occurs.
 
 Android 6 uses the standard core-library desugaring dependency for Glide's Java function APIs. Cached-image selection uses Glide `fitCenter()` within 4096 by 4096 pixels before writing the private recognition cache, so a wide image stays below the recognizer's 20-million-pixel safety limit. See [Android API desugaring](https://developer.android.com/studio/write/java8-support) and [Glide transformations](https://bumptech.github.io/glide/doc/transformations.html).

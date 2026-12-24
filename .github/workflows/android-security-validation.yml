@@ -52,7 +52,7 @@ jobs:
         run: |
           set -euo pipefail
           export PATH="$JAVA_HOME/bin:$PATH"
-          ./gradlew --no-daemon --no-scan --console=plain -PgenerateSecurityLocks :app:resolveSecurityDependencies
+          ./gradlew --no-daemon --no-scan --console=plain :app:resolveSecurityDependencies
       - name: Build, lint and unit-test without network access or account credentials
         id: source
         run: |
@@ -63,14 +63,7 @@ jobs:
             -e PATH="$JAVA_HOME/bin:/usr/local/bin:/usr/bin:/bin" \
             -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:rw" -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
             -w "$GITHUB_WORKSPACE" "$TEST_IMAGE" \
-            sh -euc './gradlew --offline --no-daemon --no-scan --console=plain -PgenerateSecurityLocks --write-locks :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug'
-      - name: Preserve the initial dependency lock candidate
-        if: always()
-        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
-        with:
-          name: android-lock-candidate-${{ matrix.api }}
-          path: app/gradle.lockfile
-          if-no-files-found: error
+            sh -euc './gradlew --offline --no-daemon --no-scan --console=plain :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug'
       - name: Exercise synthetic media privacy and recognition stories on an isolated Android emulator
         timeout-minutes: 10
         id: emulator
@@ -171,9 +164,6 @@ jobs:
           set -euo pipefail
           mkdir -p "$RUNNER_TEMP/audit-source" "$RUNNER_TEMP/osv-extra"
           git archive HEAD | tar -x -C "$RUNNER_TEMP/audit-source"
-          # Include the generated candidate until the reviewed lock is committed.
-          test -s app/gradle.lockfile
-          cp app/gradle.lockfile "$RUNNER_TEMP/audit-source/app/gradle.lockfile"
       - name: Audit tracked source without network access or package execution
         if: always()
         shell: bash
