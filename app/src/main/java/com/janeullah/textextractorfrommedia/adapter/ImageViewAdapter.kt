@@ -85,7 +85,7 @@ class ImageViewAdapter(private val activity: AppCompatActivity, private var twee
                 try {
                     val file = withContext(Dispatchers.IO) {
                         val request = Glide.with(activity.applicationContext).asBitmap()
-                            .load(tweetMediaItem.imageUrl).submit(4096, 4096)
+                            .load(tweetMediaItem.imageUrl).fitCenter().submit(4096, 4096)
                         try {
                             val bitmap = request.get()
                             val output = getTempFile(activity, tweetMediaItem.imageUrl)

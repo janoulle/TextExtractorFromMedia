@@ -38,3 +38,7 @@ Build and emulator failures are reported as failed steps. The independent read-o
 The standard private runner still needed about 0.5 GiB after releasing module downloads. The job therefore removes its entire completed Gradle build cache, while retaining the separate daemon logs and every source/APK/test/audit artifact. A disk-usage check records the remaining capacity before emulator startup. This cleanup is confined to the fresh disposable job workspace.
 
 The fresh virtual SD card is 64 MiB; the primary user-data partition still uses the required 6 GiB minimum. After compilation, the job also releases only named dex/native compiled intermediates. Final APKs, source, locks, test reports, screenshots and logs stay intact. The emulator’s own free-space and security checks remain enabled.
+
+The hosted emulator recipe also releases only the disposable runner image's unused `/usr/share/dotnet` SDK after checking its exact path. It preserves the Android SDK, source and all test evidence. The emulator's required userdata size and free-space checks stay enabled.
+
+Android 6 uses the standard core-library desugaring dependency for Glide's Java function APIs. Cached-image selection uses Glide `fitCenter()` within 4096 by 4096 pixels before writing the private recognition cache, so a wide image stays below the recognizer's 20-million-pixel safety limit. See [Android API desugaring](https://developer.android.com/studio/write/java8-support) and [Glide transformations](https://bumptech.github.io/glide/doc/transformations.html).
