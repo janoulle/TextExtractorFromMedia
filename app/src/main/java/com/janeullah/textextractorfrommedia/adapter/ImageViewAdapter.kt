@@ -1,11 +1,17 @@
 package com.janeullah.textextractorfrommedia.adapter
 
-import android.app.Activity
+import androidx.appcompat.app.AppCompatActivity
+import androidx.lifecycle.lifecycleScope
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import android.widget.Toast
 import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.support.v7.widget.RecyclerView
+import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.bumptech.glide.load.DataSource
@@ -19,14 +25,13 @@ import com.janeullah.textextractorfrommedia.activity.AnalyzedImageActivity
 import com.janeullah.textextractorfrommedia.constants.IntentNames
 import com.janeullah.textextractorfrommedia.constants.RecognizableTypes
 import com.janeullah.textextractorfrommedia.data.ImageInformation
-import com.janeullah.textextractorfrommedia.module.GlideApp
+import com.bumptech.glide.Glide
 import com.janeullah.textextractorfrommedia.util.getTempFile
 import com.janeullah.textextractorfrommedia.viewholder.ImageViewHolder
-import kotlinx.android.synthetic.main.image_row_item.view.*
 import java.io.FileOutputStream
 
 
-class ImageViewAdapter(private val activity: Activity, private var tweetMedia: ArrayList<ImageInformation>) : RecyclerView.Adapter<ImageViewHolder>() {
+class ImageViewAdapter(private val activity: AppCompatActivity, private var tweetMedia: ArrayList<ImageInformation>) : RecyclerView.Adapter<ImageViewHolder>() {
 
     // Create new views (invoked by the layout manager)
     override fun onCreateViewHolder(parent: ViewGroup, viewType: Int): ImageViewHolder {// create a new view
@@ -49,7 +54,7 @@ class ImageViewAdapter(private val activity: Activity, private var tweetMedia: A
         //https://github.com/TWiStErRob/glide-support/blob/master/src/main/java/com/bumptech/glide/supportapp/GlideRecyclerFragment.java
         //https://github.com/TWiStErRob/glide-support/tree/master/src/main/java/com/bumptech/glide/supportapp
         //https://github.com/bumptech/glide/issues/428
-        GlideApp.with(activity)
+        Glide.with(activity)
                 .load(tweetMediaItem.imageUrl)
                 .apply(RequestOptions()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
@@ -73,37 +78,34 @@ class ImageViewAdapter(private val activity: Activity, private var tweetMedia: A
                 })
                 .into(holder.imageView)
 
-        holder.imageView.setOnClickListener {
-
-            val bitMap : Bitmap = (it.imageView.drawable as BitmapDrawable).bitmap
-
-            val tempFile = getTempFile(it.context,tweetMediaItem.imageUrl)
-
-            tempFile?.let {file ->
-
-                /*it.context.openFileOutput(tempFile.name, Context.MODE_PRIVATE).use {
-                    bitMap.compress(Bitmap.CompressFormat.JPEG, 100, it)
-                }*/
-
-                val outputStream = FileOutputStream(file)
-                bitMap.compress(Bitmap.CompressFormat.JPEG, 100, outputStream)
-                outputStream.flush()
-                outputStream.close()
-
-                //capture location
-                tweetMediaItem.cachedUrlName = file.name ?: ""
-                tweetMediaItem.cachedAbsolutePath = file.absolutePath ?: ""
-
-                val intent = Intent(activity, AnalyzedImageActivity::class.java).apply {
-                    putExtra(IntentNames.PARSE_MODE, RecognizableTypes.IMAGE.text)
-                    putExtra(IntentNames.TWEET_MEDIA_ITEM, tweetMediaItem)
-                    putParcelableArrayListExtra(IntentNames.TWEET_MEDIA_LIST, tweetMedia)
-                }
-                activity.startActivity(intent)
-
+        holder.imageView.contentDescription = activity.getString(R.string.image_for_recognition)
+        holder.imageView.setOnClickListener { selected ->
+            selected.isEnabled = false
+            activity.lifecycleScope.launch {
+                try {
+                    val file = withContext(Dispatchers.IO) {
+                        val request = Glide.with(activity.applicationContext).asBitmap()
+                            .load(tweetMediaItem.imageUrl).fitCenter().submit(4096, 4096)
+                        try {
+                            val bitmap = request.get()
+                            val output = getTempFile(activity, tweetMediaItem.imageUrl)
+                            FileOutputStream(output).use { stream ->
+                                check(bitmap.compress(Bitmap.CompressFormat.JPEG, 100, stream))
+                            }
+                            output
+                        } finally { Glide.with(activity.applicationContext).clear(request) }
+                    }
+                    tweetMediaItem.cachedUrlName = file.name
+                    tweetMediaItem.cachedAbsolutePath = file.path
+                    activity.startActivity(Intent(activity, AnalyzedImageActivity::class.java).apply {
+                        putExtra(IntentNames.PARSE_MODE, RecognizableTypes.IMAGE.text)
+                        putExtra(IntentNames.TWEET_MEDIA_ITEM, tweetMediaItem)
+                        putParcelableArrayListExtra(IntentNames.TWEET_MEDIA_LIST, tweetMedia)
+                    })
+                } catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { Toast.makeText(activity, R.string.image_unavailable, Toast.LENGTH_SHORT).show() }
+                finally { selected.isEnabled = true }
             }
-
         }
     }
-
 }

@@ -11,3 +11,9 @@
 .externalNativeBuild
 /twitter.properties
 /.idea/
+
+**/build/
+.gradle-ci/
+.android-ci/
+screenshots/
+twitter.properties

@@ -1,7 +1,6 @@
 package com.janeullah.textextractorfrommedia.viewholder
 
-import android.support.v7.widget.RecyclerView
-import android.util.Log
+import androidx.recyclerview.widget.RecyclerView
 import android.view.View
 import android.widget.ImageView
 import com.janeullah.textextractorfrommedia.R
@@ -15,7 +14,6 @@ class ImageViewHolder(v: View) : RecyclerView.ViewHolder(v) {
     init {
         // Define click listener for the ViewHolder's View.
         v.setOnClickListener {
-            Log.d("viewHolder", "Element $adapterPosition clicked.")
             //sent to activity for processing the image
             //todo: DO SOMETHING
         }
