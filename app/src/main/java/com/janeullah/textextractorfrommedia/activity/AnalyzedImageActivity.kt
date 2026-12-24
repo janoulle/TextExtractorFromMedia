@@ -27,7 +27,7 @@ class AnalyzedImageActivity : AppCompatActivity() {
         val file = try { item?.cachedAbsolutePath?.takeIf { it.isNotBlank() }?.let { File(it).canonicalFile } }
             catch (_: java.io.IOException) { null }
             catch (_: SecurityException) { null }
-        if (file == null || !file.toPath().startsWith(cacheDir.canonicalFile.toPath()) || !file.isFile) {
+        if (file == null || !file.path.startsWith(cacheDir.canonicalPath + File.separator) || !file.isFile) {
             result.setText(R.string.image_unavailable)
             return
         }

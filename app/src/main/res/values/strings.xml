@@ -20,4 +20,5 @@
     <string name="recognizing_text">Reading image text…</string>
     <string name="no_text_found">No text was found in this image.</string>
     <string name="recognition_failed">This image could not be read. Try another image.</string>
+    <string name="image_for_recognition">Image for text recognition</string>
 </resources>

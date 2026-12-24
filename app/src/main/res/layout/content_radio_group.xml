@@ -23,6 +23,7 @@
         android:layout_height="wrap_content"
         android:layout_marginStart="8dp"
         android:text="@string/documentChoice"
+        app:layout_constraintTop_toTopOf="@+id/imageProcessingChoice"
         app:layout_constraintStart_toEndOf="@+id/imageProcessingChoice"/>
 
 </androidx.constraintlayout.widget.ConstraintLayout>
