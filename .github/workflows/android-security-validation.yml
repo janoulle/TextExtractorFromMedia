@@ -20,7 +20,7 @@ jobs:
     env:
       OSV_ECOSYSTEMS: npm Maven
       GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
-      TEST_IMAGE: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+      TEST_IMAGE: local/android-security-validation:24.04
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
@@ -47,7 +47,7 @@ jobs:
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
             'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools' emulator 'cmdline-tools;22.0' \
             'system-images;android-${{ matrix.api }};default;x86_64' < /dev/null
-          docker pull "$TEST_IMAGE"
+          docker build --tag "$TEST_IMAGE" --file .github/docker/android-validation.Dockerfile .github/docker
       - name: Resolve public external artifacts on the disposable runner
         run: |
           set -euo pipefail
@@ -81,6 +81,10 @@ jobs:
           set -euo pipefail
           test -c /dev/kvm
           mkdir -p .android-ci screenshots
+          # Rebuildable transforms are no longer needed after the completed build.
+          # Preserve source, locks, APKs, reports, screenshots and all logs.
+          test "$GRADLE_USER_HOME" = "$GITHUB_WORKSPACE/.gradle-ci"
+          rm -rf -- "$GRADLE_USER_HOME/caches/9.9.4/transforms"
           docker run --rm --network=none --user="$(id -u):$(id -g)" --group-add="$(stat -c %g /dev/kvm)" --device=/dev/kvm \
             --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=2048 --memory=5g --cpus="$(nproc)" --shm-size=1g \
             --tmpfs /tmp:rw,nosuid,nodev,size=2g \

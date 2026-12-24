@@ -6,8 +6,8 @@ printf 'no\n' | "$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager" create avd \
 grep -Fx "target=android-$TEST_API" "$ANDROID_AVD_HOME/security-test.ini"
 avd_config="$ANDROID_AVD_HOME/security-test.avd/config.ini"
 sed -i '/^disk\.dataPartition\.size=/d' "$avd_config"
-printf '\ndisk.dataPartition.size=2048M\n' >> "$avd_config"
-emulator -no-metrics -no-boot-anim -cores 2 -partition-size 2048 -avd security-test -no-window -no-audio -no-snapshot -gpu software \
+printf '\ndisk.dataPartition.size=6144M\n' >> "$avd_config"
+emulator -no-metrics -no-boot-anim -cores 2 -avd security-test -no-window -no-audio -no-snapshot -gpu software \
   -camera-back none -camera-front none -memory 2048 > "$ANDROID_USER_HOME/emulator.log" 2>&1 &
 emulator_pid=$!
 preserve_and_stop() {
