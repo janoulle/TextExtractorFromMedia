@@ -34,3 +34,5 @@ The immutable Ubuntu 24.04 test image provides only headless Android/JDK librari
 Responsive constraints and API 23-compatible file checks are required by lint. The actual cached-image tap must complete background work, open recognition and return text from generated pixels. There are no real photos, provider calls, camera permissions or new image-picker flow in these checks.
 
 Build and emulator failures are reported as failed steps. The independent read-only audit still runs afterward, and a successful audit cannot make a failed application test green. Removing the finished build’s downloadable module/wrapper cache supplies the additional disk space required by the enforced userdata minimum; all validation evidence remains.
+
+The standard private runner still needed about 0.5 GiB after releasing module downloads. The job therefore removes its entire completed Gradle build cache, while retaining the separate daemon logs and every source/APK/test/audit artifact. A disk-usage check records the remaining capacity before emulator startup. This cleanup is confined to the fresh disposable job workspace.

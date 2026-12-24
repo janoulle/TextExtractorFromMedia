@@ -82,7 +82,9 @@ jobs:
           # Rebuildable public dependencies/transforms are no longer needed after the build.
           # Preserve source, locks, APKs, reports, screenshots and all logs.
           test "$GRADLE_USER_HOME" = "$GITHUB_WORKSPACE/.gradle-ci"
-          rm -rf -- "$GRADLE_USER_HOME/caches/9.9.4/transforms" "$GRADLE_USER_HOME/caches/modules-2" "$GRADLE_USER_HOME/wrapper/dists"
+          rm -rf -- "$GRADLE_USER_HOME/caches" "$GRADLE_USER_HOME/wrapper/dists"
+          df -h "$GITHUB_WORKSPACE"
+          du -sh "$GRADLE_USER_HOME" "$ANDROID_HOME/system-images" "$GITHUB_WORKSPACE"
           docker run --rm --network=none --user="$(id -u):$(id -g)" --group-add="$(stat -c %g /dev/kvm)" --device=/dev/kvm \
             --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=2048 --memory=5g --cpus="$(nproc)" --shm-size=1g \
             --tmpfs /tmp:rw,nosuid,nodev,size=2g \
