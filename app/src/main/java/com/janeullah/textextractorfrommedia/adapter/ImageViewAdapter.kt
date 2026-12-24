@@ -5,7 +5,7 @@ import android.content.Intent
 import android.graphics.Bitmap
 import android.graphics.drawable.BitmapDrawable
 import android.graphics.drawable.Drawable
-import android.support.v7.widget.RecyclerView
+import androidx.recyclerview.widget.RecyclerView
 import android.view.LayoutInflater
 import android.view.ViewGroup
 import com.bumptech.glide.load.DataSource
@@ -19,10 +19,9 @@ import com.janeullah.textextractorfrommedia.activity.AnalyzedImageActivity
 import com.janeullah.textextractorfrommedia.constants.IntentNames
 import com.janeullah.textextractorfrommedia.constants.RecognizableTypes
 import com.janeullah.textextractorfrommedia.data.ImageInformation
-import com.janeullah.textextractorfrommedia.module.GlideApp
+import com.bumptech.glide.Glide
 import com.janeullah.textextractorfrommedia.util.getTempFile
 import com.janeullah.textextractorfrommedia.viewholder.ImageViewHolder
-import kotlinx.android.synthetic.main.image_row_item.view.*
 import java.io.FileOutputStream
 
 
@@ -49,7 +48,7 @@ class ImageViewAdapter(private val activity: Activity, private var tweetMedia: A
         //https://github.com/TWiStErRob/glide-support/blob/master/src/main/java/com/bumptech/glide/supportapp/GlideRecyclerFragment.java
         //https://github.com/TWiStErRob/glide-support/tree/master/src/main/java/com/bumptech/glide/supportapp
         //https://github.com/bumptech/glide/issues/428
-        GlideApp.with(activity)
+        Glide.with(activity)
                 .load(tweetMediaItem.imageUrl)
                 .apply(RequestOptions()
                         .diskCacheStrategy(DiskCacheStrategy.AUTOMATIC)
@@ -75,7 +74,7 @@ class ImageViewAdapter(private val activity: Activity, private var tweetMedia: A
 
         holder.imageView.setOnClickListener {
 
-            val bitMap : Bitmap = (it.imageView.drawable as BitmapDrawable).bitmap
+            val bitMap : Bitmap = ((it as android.widget.ImageView).drawable as? BitmapDrawable)?.bitmap ?: return@setOnClickListener
 
             val tempFile = getTempFile(it.context,tweetMediaItem.imageUrl)
 

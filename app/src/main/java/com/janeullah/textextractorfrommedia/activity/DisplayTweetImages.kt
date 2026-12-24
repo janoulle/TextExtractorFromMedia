@@ -2,21 +2,20 @@ package com.janeullah.textextractorfrommedia.activity
 
 import android.content.Intent
 import android.os.Bundle
-import android.support.v4.app.NavUtils
-import android.support.v4.app.TaskStackBuilder
-import android.support.v7.app.AppCompatActivity
-import android.support.v7.widget.DividerItemDecoration
-import android.support.v7.widget.LinearLayoutManager
-import android.support.v7.widget.RecyclerView
+import androidx.core.app.NavUtils
+import androidx.core.app.TaskStackBuilder
+import androidx.appcompat.app.AppCompatActivity
+import androidx.recyclerview.widget.DividerItemDecoration
+import androidx.recyclerview.widget.LinearLayoutManager
+import androidx.recyclerview.widget.RecyclerView
 import android.view.Menu
 import android.view.MenuItem
 import com.janeullah.textextractorfrommedia.R
 import com.janeullah.textextractorfrommedia.adapter.ImageViewAdapter
 import com.janeullah.textextractorfrommedia.constants.IntentNames
 import com.janeullah.textextractorfrommedia.data.ImageInformation
-import com.janeullah.textextractorfrommedia.module.GlideApp
+import com.bumptech.glide.Glide
 import com.janeullah.textextractorfrommedia.viewholder.ImageViewHolder
-import kotlinx.android.synthetic.main.activity_display_tweet_images.*
 
 class DisplayTweetImages : AppCompatActivity() {
 
@@ -34,11 +33,11 @@ class DisplayTweetImages : AppCompatActivity() {
         viewManager = LinearLayoutManager(this)
 
         tweetId = intent.getStringExtra(IntentNames.TWEET_ID) ?: ""
-        listOfMediaEntities = intent.getParcelableArrayListExtra(IntentNames.TWEET_MEDIA_LIST)
+        listOfMediaEntities = intent.getParcelableArrayListExtra<ImageInformation>(IntentNames.TWEET_MEDIA_LIST) ?: arrayListOf()
 
         viewAdapter = ImageViewAdapter(this, listOfMediaEntities)
 
-        recyclerView = image_recycler_view.apply {
+        recyclerView = findViewById<RecyclerView>(R.id.image_recycler_view).apply {
             // use this setting to improve performance if you know that changes
             // in content do not change the layout size of the RecyclerView
             setHasFixedSize(true)
@@ -51,15 +50,13 @@ class DisplayTweetImages : AppCompatActivity() {
 
             //https://medium.com/@szholdiyarov/how-to-add-divider-to-list-and-recycler-views-858344450401
             addItemDecoration(DividerItemDecoration(this@DisplayTweetImages, DividerItemDecoration.VERTICAL) .apply {
-                setDrawable(getDrawable(R.drawable.divider))
+                getDrawable(R.drawable.divider)?.let { setDrawable(it) }
             })
 
-            setRecyclerListener {
-                RecyclerView.RecyclerListener { holder ->
-                    val imageViewHolder = holder as ImageViewHolder
-                    GlideApp.with(this@DisplayTweetImages).clear(imageViewHolder.imageView)
-                }
+            setRecyclerListener { holder ->
+                Glide.with(this@DisplayTweetImages).clear((holder as ImageViewHolder).imageView)
             }
+
 
         }
     }

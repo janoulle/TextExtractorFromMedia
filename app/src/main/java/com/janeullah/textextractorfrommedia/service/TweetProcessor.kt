@@ -1,7 +1,7 @@
 package com.janeullah.textextractorfrommedia.service
 
 import com.janeullah.textextractorfrommedia.data.ImageInformation
-import com.twitter.sdk.android.core.models.MediaEntity
+import com.janeullah.textextractorfrommedia.data.MediaAttachment
 
 
 //https://medium.com/google-developer-experts/weakreference-in-android-dd1e66b9be9d
@@ -14,13 +14,13 @@ import com.twitter.sdk.android.core.models.MediaEntity
 class TweetProcessor (private val tweetId: String){
 
     //https://try.kotlinlang.org/#/Kotlin%20Koans/Collections/Filter%20map/Task.kt
-    fun getMediaList(mediaEntities: List<MediaEntity>): ArrayList<ImageInformation> {
+    fun getMediaList(mediaEntities: List<MediaAttachment>): ArrayList<ImageInformation> {
         val results =  mediaEntities
                 .filter { it.type == "photo" }
                 .map { ImageInformation(
                         imageUrl = it.mediaUrlHttps,
-                        maxWidth = it.sizes.large.h,
-                        maxHeight = it.sizes.large.w,
+                        maxWidth = it.width,
+                        maxHeight = it.height,
                         tweetId = tweetId) }
         return ArrayList(results)
     }

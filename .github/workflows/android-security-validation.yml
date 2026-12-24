@@ -1,0 +1,185 @@
+name: Isolated Android security validation
+on:
+  pull_request:
+  push:
+    branches: [master]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: isolated-android-security-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    strategy:
+      fail-fast: false
+      matrix:
+        api: ['23', '37.2']
+    env:
+      OSV_ECOSYSTEMS: npm Maven
+      GRADLE_USER_HOME: ${{ github.workspace }}/.gradle-ci
+      TEST_IMAGE: mcr.microsoft.com/playwright:v1.66.1-noble@sha256:6e51ecafc37cbc4a35e851b5610767561f89e7f0de7d2e91032b74a24f854199
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version-file: .java-version
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+        with:
+          gradle-version: '9.9.4'
+          cache-disabled: true
+          add-job-summary: never
+          dependency-graph: disabled
+      - name: Verify the JDK and official wrapper; prepare the public Android SDK
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          test "$(command -v java)" = "$JAVA_HOME/bin/java"
+          java -XshowSettings:properties -version 2>&1 | tee "$RUNNER_TEMP/java-runtime-properties.txt"
+          grep -Eq 'java.runtime.version = 21\.0\.13\.1\+2(-LTS)?$' "$RUNNER_TEMP/java-runtime-properties.txt"
+          printf '%s  %s\n' '621008afc4f5d59357fcf06ffa644dd5aade5e091bdc363742710445f73cdaf8' gradle/wrapper/gradle-wrapper.jar | sha256sum --check
+          # Use the hosted image's accepted SDK licences. Do not auto-accept new terms.
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" \
+            'platforms;android-37.0' 'build-tools;36.0.0' 'platform-tools' emulator 'cmdline-tools;22.0' \
+            'system-images;android-${{ matrix.api }};default;x86_64' < /dev/null
+          docker pull "$TEST_IMAGE"
+      - name: Resolve public external artifacts on the disposable runner
+        run: |
+          set -euo pipefail
+          export PATH="$JAVA_HOME/bin:$PATH"
+          ./gradlew --no-daemon --no-scan --console=plain -PgenerateSecurityLocks :app:resolveSecurityDependencies
+      - name: Build, lint and unit-test without network access or account credentials
+        id: source
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          docker run --rm --network=none --user="$(id -u):$(id -g)" --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=1024 --memory=5g --cpus=2 \
+            --tmpfs /tmp:rw,nosuid,nodev,size=2g \
+            -e HOME=/tmp -e ANDROID_USER_HOME=/tmp/android-user -e JAVA_TOOL_OPTIONS=-Duser.home=/tmp -e CI=true -e JAVA_HOME="$JAVA_HOME" -e GRADLE_USER_HOME="$GRADLE_USER_HOME" -e ANDROID_HOME="$ANDROID_HOME" \
+            -e PATH="$JAVA_HOME/bin:/usr/local/bin:/usr/bin:/bin" \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:rw" -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
+            -w "$GITHUB_WORKSPACE" "$TEST_IMAGE" \
+            sh -euc './gradlew --offline --no-daemon --no-scan --console=plain -PgenerateSecurityLocks --write-locks :app:assembleDebug :app:assembleDebugAndroidTest :app:testDebugUnitTest :app:lintDebug'
+      - name: Preserve the initial dependency lock candidate
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: android-lock-candidate-${{ matrix.api }}
+          path: app/gradle.lockfile
+          if-no-files-found: error
+      - name: Exercise synthetic media privacy and recognition stories on an isolated Android emulator
+        timeout-minutes: 10
+        id: emulator
+        if: steps.source.outcome == 'success'
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          test -c /dev/kvm
+          mkdir -p .android-ci screenshots
+          docker run --rm --network=none --user="$(id -u):$(id -g)" --group-add="$(stat -c %g /dev/kvm)" --device=/dev/kvm \
+            --read-only --cap-drop=ALL --security-opt=no-new-privileges --pids-limit=2048 --memory=5g --cpus=4 --shm-size=1g \
+            --tmpfs /tmp:rw,nosuid,nodev,size=2g \
+            -e HOME="$GITHUB_WORKSPACE/.android-ci" -e ANDROID_USER_HOME="$GITHUB_WORKSPACE/.android-ci" \
+            -e JAVA_TOOL_OPTIONS="-Duser.home=$GITHUB_WORKSPACE/.android-ci" -e ANDROID_AVD_HOME="$GITHUB_WORKSPACE/.android-ci/avd" -e ANDROID_HOME="$ANDROID_HOME" -e JAVA_HOME="$JAVA_HOME" \
+            -e PATH="$JAVA_HOME/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:/usr/local/bin:/usr/bin:/bin" \
+            -e TEST_API='${{ matrix.api }}' \
+            -v "$GITHUB_WORKSPACE:$GITHUB_WORKSPACE:rw" -v "$JAVA_HOME:$JAVA_HOME:ro" -v "$ANDROID_HOME:$ANDROID_HOME:ro" \
+            -w "$GITHUB_WORKSPACE" "$TEST_IMAGE" bash .github/scripts/android-ui-test.sh
+      - name: Prepare the verified scanner and public databases
+        shell: bash
+        run: |
+          set -euo pipefail
+          image="$RUNNER_TEMP/osv-image"
+          mkdir -p "$image" "$RUNNER_TEMP/osv-db/osv-scalibr" "$RUNNER_TEMP/osv-results" "$RUNNER_TEMP/osv-fixture" "$RUNNER_TEMP/osv-extra"
+          curl --fail --silent --show-error --location \
+            https://github.com/google/osv-scanner/releases/download/v2.8.1/osv-scanner_linux_amd64 \
+            --output "$image/osv-scanner"
+          echo "57f5f728d1d2e5fe74c38e9e900d3ce707316b206360cfc3a798eb997d183b1f  $image/osv-scanner" | sha256sum --check
+          chmod 0555 "$image/osv-scanner"
+          printf 'FROM scratch\nCOPY osv-scanner /osv-scanner\nENTRYPOINT ["/osv-scanner"]\n' > "$image/Dockerfile"
+          docker build --network=none --tag local/offline-osv:2.8.1 "$image"
+          for ecosystem in $OSV_ECOSYSTEMS; do
+            case "$ecosystem" in npm|PyPI|Maven|Go|Rust|RubyGems|Packagist|NuGet|GIT|SwiftURL) ;; *) exit 2 ;; esac
+            mkdir -p "$RUNNER_TEMP/osv-db/osv-scalibr/$ecosystem"
+            curl --fail --silent --show-error --location \
+              "https://osv-vulnerabilities.storage.googleapis.com/$ecosystem/all.zip" \
+              --output "$RUNNER_TEMP/osv-db/osv-scalibr/$ecosystem/all.zip"
+            unzip -tqq "$RUNNER_TEMP/osv-db/osv-scalibr/$ecosystem/all.zip"
+          done
+      - name: Verify detection with networking disabled
+        shell: bash
+        run: |
+          set -euo pipefail
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          fixture = Path(os.environ['RUNNER_TEMP']) / 'osv-fixture/package-lock.json'
+          fixture.write_text(json.dumps({'name': 'private-offline-fixture', 'lockfileVersion': 3, 'packages': {'': {'name': 'private-offline-fixture'}, 'node_modules/semver': {'version': '7.8.5'}}}))
+          PYCODE
+          set +e
+          docker run --rm --network=none --user="$(id -u):$(id -g)" --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=512m \
+            -e OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db \
+            -v "$RUNNER_TEMP/osv-db:/db:ro" -v "$RUNNER_TEMP/osv-fixture:/source:ro" -v "$RUNNER_TEMP/osv-results:/results" \
+            local/offline-osv:2.8.1 scan source --offline --no-resolve --format=json --output=/results/fixture-affected.json /source
+          result=$?
+          set -e
+          test "$result" = 1
+          python3 - <<'PYCODE'
+          import json, os
+          from pathlib import Path
+          root = Path(os.environ['RUNNER_TEMP'])
+          assert 'GHSA-rfgr-cjwv-66j6' in (root / 'osv-results/fixture-affected.json').read_text()
+          path = root / 'osv-fixture/package-lock.json'
+          data = json.loads(path.read_text())
+          data['packages']['node_modules/semver']['version'] = '7.8.6'
+          path.write_text(json.dumps(data))
+          PYCODE
+          docker run --rm --network=none --user="$(id -u):$(id -g)" --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=512m \
+            -e OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db \
+            -v "$RUNNER_TEMP/osv-db:/db:ro" -v "$RUNNER_TEMP/osv-fixture:/source:ro" -v "$RUNNER_TEMP/osv-results:/results" \
+            local/offline-osv:2.8.1 scan source --offline --no-resolve --format=json --output=/results/fixture-patched.json /source
+      - name: Export only tracked source for the offline scan
+        run: |
+          set -euo pipefail
+          mkdir -p "$RUNNER_TEMP/audit-source" "$RUNNER_TEMP/osv-extra"
+          git archive HEAD | tar -x -C "$RUNNER_TEMP/audit-source"
+      - name: Audit tracked source without network access or package execution
+        shell: bash
+        run: |
+          docker run --rm --network=none --user="$(id -u):$(id -g)" --read-only --cap-drop=ALL --security-opt=no-new-privileges \
+            --tmpfs /tmp:rw,nosuid,nodev,noexec,size=512m \
+            -e OSV_SCANNER_LOCAL_DB_CACHE_DIRECTORY=/db \
+            -v "$RUNNER_TEMP/osv-db:/db:ro" -v "$RUNNER_TEMP/audit-source:/source:ro" \
+            -v "$RUNNER_TEMP/osv-extra:/extra:ro" -v "$RUNNER_TEMP/osv-results:/results" \
+            local/offline-osv:2.8.1 scan source --offline --no-resolve --recursive --all-packages --format=json --output=/results/dependency-audit.json /source /extra
+      - name: Preserve audit results within the repository audience
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: dependency-audit-results-${{ matrix.api }}
+          path: ${{ runner.temp }}/osv-results/*.json
+          if-no-files-found: error
+      - name: Require both source and rendered app checks
+        if: always()
+        run: |
+          test '${{ steps.source.outcome }}' = success
+          test '${{ steps.emulator.outcome }}' = success
+      - name: Preserve synthetic reports and screenshots
+        if: always()
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          include-hidden-files: true
+          name: synthetic-android-results-${{ matrix.api }}
+          path: |
+            app/build/test-results/**/*.xml
+            app/build/reports/**
+            screenshots/**
+            .android-ci/*.log
+          if-no-files-found: warn

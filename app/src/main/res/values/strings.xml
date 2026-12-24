@@ -2,9 +2,9 @@
     <string name="app_name">Extract Text From Tweet</string>
     <string name="action_settings">Settings</string>
     <string name="tweetId">Enter tweet id</string>
-    <string name="submit">Submit</string>
+    <string name="submit">Check tweet ID</string>
     <string name="tweetInputFieldHint">String must be a long</string>
-    <string name="explainer">Share a tweet from the Twitter Android application or enter a tweet id</string>
+    <string name="explainer">Tweet lookup is unavailable. No account is connected.</string>
     <string name="imageChoice">Image</string>
     <string name="documentChoice">Document</string>
 
@@ -14,4 +14,10 @@
     </string-array>
     <string name="title_activity_analyzed_image">AnalyzedImageActivity</string>
     <string name="chooseImageToProcess">Choose Image To Process</string>
+    <string name="invalid_tweet_id">Please enter a valid tweet id!</string>
+    <string name="lookup_unavailable">Tweet lookup is unavailable. No account is connected.</string>
+    <string name="image_unavailable">This image is unavailable.</string>
+    <string name="recognizing_text">Reading image text…</string>
+    <string name="no_text_found">No text was found in this image.</string>
+    <string name="recognition_failed">This image could not be read. Try another image.</string>
 </resources>
