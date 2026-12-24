@@ -83,6 +83,12 @@ jobs:
           # Preserve source, locks, APKs, reports, screenshots and all logs.
           test "$GRADLE_USER_HOME" = "$GITHUB_WORKSPACE/.gradle-ci"
           rm -rf -- "$GRADLE_USER_HOME/caches" "$GRADLE_USER_HOME/wrapper/dists"
+          # These contain only compiled intermediates, never reports or logs.
+          for validation_module in app UGARouters; do
+            for validation_cache in dex external_libs_dex_archive project_dex_archive merged_native_libs stripped_native_libs; do
+              rm -rf -- "$GITHUB_WORKSPACE/$validation_module/build/intermediates/$validation_cache"
+            done
+          done
           df -h "$GITHUB_WORKSPACE"
           du -sh "$GRADLE_USER_HOME" "$ANDROID_HOME/system-images" "$GITHUB_WORKSPACE"
           docker run --rm --network=none --user="$(id -u):$(id -g)" --group-add="$(stat -c %g /dev/kvm)" --device=/dev/kvm \

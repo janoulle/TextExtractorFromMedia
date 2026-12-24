@@ -2,7 +2,7 @@
 set -euo pipefail
 mkdir -p "$ANDROID_AVD_HOME"
 printf 'no\n' | "$ANDROID_HOME/cmdline-tools/22.0/bin/avdmanager" create avd \
-  --name security-test --package "system-images;android-$TEST_API;default;x86_64" --device pixel_2
+  --sdcard 64M --name security-test --package "system-images;android-$TEST_API;default;x86_64" --device pixel_2
 grep -Fx "target=android-$TEST_API" "$ANDROID_AVD_HOME/security-test.ini"
 avd_config="$ANDROID_AVD_HOME/security-test.avd/config.ini"
 sed -i '/^disk\.dataPartition\.size=/d' "$avd_config"

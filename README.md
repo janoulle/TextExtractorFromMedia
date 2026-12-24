@@ -36,3 +36,5 @@ Responsive constraints and API 23-compatible file checks are required by lint. T
 Build and emulator failures are reported as failed steps. The independent read-only audit still runs afterward, and a successful audit cannot make a failed application test green. Removing the finished build’s downloadable module/wrapper cache supplies the additional disk space required by the enforced userdata minimum; all validation evidence remains.
 
 The standard private runner still needed about 0.5 GiB after releasing module downloads. The job therefore removes its entire completed Gradle build cache, while retaining the separate daemon logs and every source/APK/test/audit artifact. A disk-usage check records the remaining capacity before emulator startup. This cleanup is confined to the fresh disposable job workspace.
+
+The fresh virtual SD card is 64 MiB; the primary user-data partition still uses the required 6 GiB minimum. After compilation, the job also releases only named dex/native compiled intermediates. Final APKs, source, locks, test reports, screenshots and logs stay intact. The emulator’s own free-space and security checks remain enabled.
